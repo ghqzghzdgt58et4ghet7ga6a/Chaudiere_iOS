@@ -1,0 +1,103 @@
+CHAUDIÈRE — application iPhone (SwiftUI) · version 1.0
+=======================================================
+
+Cette app reprend toute l'interface web « chaudiere_interface v1.6 » :
+tableau de bord (température moyenne, sonde CTN, pièces, état de la chaudière),
+consigne +/-, surveillance électrique, historique 12 h, boost 30 min / 1 h,
+modes Auto / Forcée / Hors-gel, réglages de chauffe, réglages de connexion MQTT
+et journal système. Elle parle directement au broker EMQX, comme la page web.
+
+Aucun mot de passe, serveur ou sujet MQTT n'est écrit dans le code : vous les
+saisissez dans l'app au premier lancement (mot de passe stocké dans le trousseau
+de l'iPhone). Le dépôt GitHub peut donc être public sans risque.
+
+
+ÉTAPE 1 — Mettre le code sur GitHub
+-----------------------------------
+1. Créez un compte gratuit sur github.com, puis « New repository »
+   (nom au choix, par exemple « chaudiere-ios »). Public = compilations
+   gratuites sans limite. Privé = environ 200 minutes de Mac gratuites par mois
+   (une compilation dure 5 à 10 minutes), c'est suffisant.
+2. Décompressez ce zip sur votre PC.
+3. Sur la page du dépôt : « Add file » > « Upload files », puis glissez TOUT le
+   contenu du dossier décompressé (dossiers « Chaudiere » et « Config » compris),
+   y compris le dossier caché « .github ».
+   Sous Windows, ce dossier est invisible par défaut :
+   Explorateur > Affichage > Afficher > Éléments masqués.
+4. Cliquez « Commit changes ».
+
+   Si le dossier .github n'a pas été envoyé : « Add file » > « Create new file »,
+   tapez comme nom   .github/workflows/build.yml   (les « / » créent les dossiers),
+   puis copiez-y le contenu du fichier WORKFLOW_A_COPIER.yml fourni dans le zip.
+
+
+ÉTAPE 2 — Compiler l'app (sur un Mac virtuel GitHub)
+----------------------------------------------------
+1. Onglet « Actions » du dépôt > « Build IPA » > « Run workflow » > « Run workflow ».
+   (La compilation se lance aussi toute seule à chaque envoi de fichiers.)
+2. Attendez la coche verte (5 à 10 minutes).
+3. Ouvrez l'exécution terminée, descendez jusqu'à « Artifacts » et téléchargez
+   « Chaudiere-ipa ». C'est un zip qui contient Chaudiere.ipa : décompressez-le.
+
+En cas d'échec (croix rouge) : téléchargez l'artifact « xcodebuild-log » (ou copiez
+les lignes en rouge du journal) et envoyez-les moi, je corrige.
+
+
+ÉTAPE 3 — Installer sur l'iPhone avec Sideloadly
+------------------------------------------------
+1. Sur le PC Windows, installez iTunes et iCloud depuis le site d'Apple
+   (pas la version Microsoft Store), puis Sideloadly (sideloadly.io).
+2. Branchez l'iPhone en USB, déverrouillez-le, touchez « Se fier à cet ordinateur ».
+3. Glissez Chaudiere.ipa dans Sideloadly, saisissez votre Apple ID, cliquez « Start ».
+4. Sur l'iPhone :
+   - Réglages > Général > VPN et gestion de l'appareil : faites confiance à votre Apple ID.
+   - iOS 16 ou plus : Réglages > Confidentialité et sécurité > Mode développeur : activez-le
+     (redémarrage demandé).
+
+Apple ID gratuit : l'app expire au bout de 7 jours, il faut la réinstaller avec
+Sideloadly (vos réglages et l'historique sont conservés si vous réinstallez par-dessus).
+Compte développeur payant (99 €/an) : l'app dure un an et peut passer par TestFlight.
+
+
+ÉTAPE 4 — Premier lancement
+---------------------------
+Le formulaire « Connexion au broker » s'ouvre. Renseignez les mêmes valeurs que dans
+« Réglages de connexion MQTT » de votre page web :
+  - Serveur : l'adresse du broker EMQX (xxxx.emqxsl.com)
+  - Port : 8883 (MQTT sécurisé, valeur par défaut ; la page web utilisait 8084 en WebSocket)
+  - Utilisateur et mot de passe
+  - Sujet MQTT (TOPIC_BASE)
+Puis « Enregistrer et se connecter ». Le voyant passe au vert dès que l'ESP32 répond.
+
+Si la connexion échoue : vérifiez dans la console EMQX (Overview) que le port
+« MQTT over TLS/SSL » est bien 8883, et lisez le journal système en bas de l'app.
+
+
+CONTENU DU PROJET
+-----------------
+project.yml                      Description du projet (XcodeGen fabrique le projet Xcode)
+.github/workflows/build.yml      Compilation automatique sur GitHub, produit l'.ipa
+Chaudiere/ChaudiereApp.swift     Point d'entrée de l'app
+Chaudiere/MQTTClient.swift       Client MQTT 3.1.1 sécurisé (aucune dépendance externe)
+Chaudiere/ChaudiereStore.swift   Logique : connexion, réception, historique, commandes
+Chaudiere/Models.swift           Lecture du message JSON de l'ESP32
+Chaudiere/Keychain.swift         Stockage du mot de passe
+Chaudiere/Theme.swift            Couleurs et styles (mode clair / sombre)
+Chaudiere/Views/*.swift          Les écrans (une carte = une section de la page web)
+Chaudiere/Assets.xcassets        Icône de l'app
+
+
+SUJETS MQTT UTILISÉS (identiques à la page web)
+-----------------------------------------------
+Lecture :  <TOPIC_BASE>/status   <TOPIC_BASE>/online   <TOPIC_BASE>/history
+Commandes: <TOPIC_BASE>/set/boost  set/mode  set/target  set/hyst  set/frost  set/offset  set/cycle
+
+
+LIMITES À CONNAÎTRE
+-------------------
+- iOS coupe la connexion quand l'app n'est plus à l'écran : elle se reconnecte toute
+  seule à l'ouverture, et l'historique des 12 dernières heures est rechargé depuis l'ESP32.
+- Les notifications en arrière-plan ne sont pas incluses (elles demandent un serveur
+  d'envoi et un compte développeur payant).
+- Je n'ai pas pu compiler ici (pas de Xcode sous Linux) : si une erreur apparaît dans
+  l'onglet Actions, copiez-la-moi.

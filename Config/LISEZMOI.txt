@@ -1,0 +1,1 @@
+Dossier réservé au fichier Info.plist, généré automatiquement par XcodeGen pendant la compilation.
